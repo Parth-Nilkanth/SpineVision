@@ -1,0 +1,14 @@
+# Machine Learning & Vision
+segmentation-models-pytorch==0.3.3
+opencv-python
+numpy
+scipy
+matplotlib
+ultralytics
+
+# Backend & Database
+fastapi
+uvicorn[standard]
+sqlmodel
+psycopg2-binary
+python-multipart
