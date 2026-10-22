@@ -78,7 +78,7 @@ if __name__ == "__main__":
     WEIGHTS_PATH = "./weights/unet_spine_weights.pth"
     
     # Ensure this path points to a raw PNG, NOT a mask ('M.png')
-    TEST_IMAGE_PATH = "../data/test_set/Middle_Slice/0048_IM000006.png" 
+    TEST_IMAGE_PATH = "../data/test_set/Middle_Slice/0004_IM000006.png" 
     
     if os.path.exists(WEIGHTS_PATH) and os.path.exists(TEST_IMAGE_PATH):
         print("Loading model and running visualization...")

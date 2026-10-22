@@ -12,14 +12,24 @@ BATCH_SIZE = 8
 EPOCHS = 20
 LEARNING_RATE = 1e-4
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-MODEL_SAVE_PATH = "./unet_spine_weights.pth"
+MODEL_SAVE_PATH = "./unet_spine_weights_v2.pth"
+
+# Custom Combined Loss Class (Dice + Focal)
+class DiceFocalLoss(nn.Module):
+    def __init__(self, mode='multiclass'):
+        super(DiceFocalLoss, self).__init__()
+        # Dice Loss optimizes pixel overlap
+        self.dice = smp.losses.DiceLoss(mode=mode)
+        # Focal Loss penalizes hard-to-classify boundary pixels
+        self.focal = smp.losses.FocalLoss(mode=mode)
+
+    def forward(self, y_pred, y_true):
+        return self.dice(y_pred, y_true) + self.focal(y_pred, y_true)
 
 def main():
     print(f"Training on device: {DEVICE}")
 
-    # 2. Load Dataset
-  
-    # paths are related to Colab
+    # 2. Load Dataset (Colab Paths)
     full_dataset = SpineSegmentationDataset(
         images_dir='/content/data1/LSS_MRI_AISSLab/Segmentation/Middle_Slice', 
         masks_dir='/content/data1/LSS_MRI_AISSLab/Segmentation/Masks'
@@ -29,7 +39,7 @@ def main():
     train_size = int(0.8 * len(full_dataset))
     val_size = len(full_dataset) - train_size
     
-    # Lock the random seed so the split is identical every time you run this
+    # Lock the random seed so the split is reproducible
     generator = torch.Generator().manual_seed(42)
     
     train_dataset, val_dataset = random_split(
@@ -43,7 +53,7 @@ def main():
     
     print(f"Dataset Split: {train_size} Train | {val_size} Validation")
 
-    # 3. Initialize Model, Loss, and Optimizer
+    # 3. Initialize Model, Combined Loss, and Optimizer
     # 6 Classes: Background, Vertebrae, IVDs, Sacrum, Posterior A, Posterior B
     model = smp.Unet(
         encoder_name="resnet34", 
@@ -52,7 +62,8 @@ def main():
         classes=6, 
     ).to(DEVICE)
     
-    criterion = nn.CrossEntropyLoss()
+    # Replace CrossEntropyLoss with Combined Dice + Focal Loss
+    criterion = DiceFocalLoss(mode='multiclass')
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
     # 4. The Training Loop
